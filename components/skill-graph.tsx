@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo, useRef } from "react"
 
+type SkillValue = string[] | Record<string, string[]>
+
 interface SkillGraphProps {
-  skills: Record<string, string[]>
+  skills: Record<string, SkillValue>
   rootLabel?: string
 }
 
@@ -67,47 +69,89 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
     if (totalCats === 0) return []
 
     const catRadius = 82
-    const leafRadius = 185
+    const subRadius = 138
+    const leafRadius = 195
     const sectorSize = (2 * Math.PI) / totalCats
-    // Start at -90deg (top) or -180deg (left)
     const startAngleOffset = -Math.PI
 
-    return categories.map(([name, items], catIdx) => {
+    const toLabelOrient = (angle: number) => {
+      let deg = (angle * 180) / Math.PI
+      while (deg > 180) deg -= 360
+      while (deg < -180) deg += 360
+      const isLeft = deg > 90 || deg < -90
+      return { rotateDeg: isLeft ? deg + 180 : deg, isLeft }
+    }
+
+    return categories.map(([name, value], catIdx) => {
       const catAngle = startAngleOffset + catIdx * sectorSize + sectorSize / 2
       const cx = Math.cos(catAngle) * catRadius
       const cy = Math.sin(catAngle) * catRadius
-
       const color = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length]
-
-      // Spread leaf nodes within 80% of the category's angular sector
       const usableSector = sectorSize * 0.82
-      const leafStart = catAngle - usableSector / 2
-      const leafStep = items.length > 1 ? usableSector / (items.length - 1) : 0
 
-      const leaves = items.map((label, leafIdx) => {
-        const angle = items.length === 1 ? catAngle : leafStart + leafIdx * leafStep
-        const r = leafRadius
-        const lx = Math.cos(angle) * r
-        const ly = Math.sin(angle) * r
+      const subBranches: {
+        name: string
+        sx: number
+        sy: number
+        rotateDeg: number
+        isLeft: boolean
+        leaves: { label: string; x: number; y: number; rotateDeg: number; isLeft: boolean }[]
+      }[] = []
 
-        // Normalize angle to [-180, 180] degrees for readable text orientation
-        let deg = (angle * 180) / Math.PI
-        while (deg > 180) deg -= 360
-        while (deg < -180) deg += 360
+      const directLeaves: { label: string; x: number; y: number; rotateDeg: number; isLeft: boolean }[] = []
 
-        const isLeft = deg > 90 || deg < -90
-        const rotateDeg = isLeft ? deg + 180 : deg
+      if (Array.isArray(value)) {
+        const leafStart = catAngle - usableSector / 2
+        const leafStep = value.length > 1 ? usableSector / (value.length - 1) : 0
 
-        return {
-          label,
-          x: lx,
-          y: ly,
-          rotateDeg,
-          isLeft,
-        }
-      })
+        value.forEach((label, leafIdx) => {
+          const angle = value.length === 1 ? catAngle : leafStart + leafIdx * leafStep
+          const { rotateDeg, isLeft } = toLabelOrient(angle)
+          directLeaves.push({
+            label,
+            x: Math.cos(angle) * leafRadius,
+            y: Math.sin(angle) * leafRadius,
+            rotateDeg,
+            isLeft,
+          })
+        })
+      } else {
+        const entries = Object.entries(value)
+        const totalLeaves = entries.reduce((acc, [, arr]) => acc + arr.length, 0)
+        const leafStart = catAngle - usableSector / 2
+        const leafStep = totalLeaves > 1 ? usableSector / (totalLeaves - 1) : 0
+        let globalLeafIdx = 0
 
-      // Category label position slightly outside the category node
+        entries.forEach(([subName, items]) => {
+          const subStartIdx = globalLeafIdx
+          const subLeaves = items.map((label) => {
+            const angle = totalLeaves === 1 ? catAngle : leafStart + globalLeafIdx * leafStep
+            globalLeafIdx++
+            const { rotateDeg, isLeft } = toLabelOrient(angle)
+            return {
+              label,
+              x: Math.cos(angle) * (leafRadius + 15),
+              y: Math.sin(angle) * (leafRadius + 15),
+              rotateDeg,
+              isLeft,
+            }
+          })
+
+          const subMidIdx = subStartIdx + (items.length - 1) / 2
+          const subAngle = totalLeaves === 1 ? catAngle : leafStart + subMidIdx * leafStep
+          const { rotateDeg, isLeft } = toLabelOrient(subAngle)
+
+          subBranches.push({
+            name: subName,
+            sx: Math.cos(subAngle) * subRadius,
+            sy: Math.sin(subAngle) * subRadius,
+            rotateDeg,
+            isLeft,
+            leaves: subLeaves,
+          })
+        })
+      }
+
       const catLabelR = catRadius + 24
       const clx = Math.cos(catAngle) * catLabelR
       const cly = Math.sin(catAngle) * catLabelR
@@ -119,7 +163,8 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
         clx,
         cly,
         color,
-        leaves,
+        leaves: directLeaves,
+        subBranches,
       }
     })
   }, [categories])
@@ -191,6 +236,23 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                     {leaf.label}
                   </span>
                 ))}
+                {cat.subBranches.map((sub) => (
+                  <div key={`mobile-sub-${cat.name}-${sub.name}`} className="w-full pt-1 space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {sub.name}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {sub.leaves.map((leaf) => (
+                        <span
+                          key={`mobile-skill-${cat.name}-${sub.name}-${leaf.label}`}
+                          className="inline-flex items-center bg-secondary/50 border border-border/50 px-2.5 py-1 text-xs font-medium text-foreground"
+                        >
+                          {leaf.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}
@@ -260,6 +322,44 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                         strokeWidth={isLeafOn ? 1.8 : 1.1}
                         className="transition-all duration-300 text-muted-foreground"
                       />
+                    )
+                  })}
+                  {cat.subBranches.map((sub) => {
+                    const isSubOn = hoveredSkill
+                      ? hoveredSkill.category === cat.name &&
+                        sub.leaves.some((l) => l.label === hoveredSkill.skill)
+                      : isOn
+                    return (
+                      <g key={`sub-links-${cat.name}-${sub.name}`}>
+                        <line
+                          x1={cat.cx}
+                          y1={cat.cy}
+                          x2={sub.sx}
+                          y2={sub.sy}
+                          stroke={isSubOn ? cat.color : "currentColor"}
+                          strokeOpacity={isSubOn ? 0.85 : 0.38}
+                          strokeWidth={isSubOn ? 1.8 : 1.1}
+                          className="transition-all duration-300 text-muted-foreground"
+                        />
+                        {sub.leaves.map((leaf) => {
+                          const isLeafOn = hoveredSkill
+                            ? hoveredSkill.category === cat.name && hoveredSkill.skill === leaf.label
+                            : isOn
+                          return (
+                            <line
+                              key={`sub-link-${cat.name}-${sub.name}-${leaf.label}`}
+                              x1={sub.sx}
+                              y1={sub.sy}
+                              x2={leaf.x}
+                              y2={leaf.y}
+                              stroke={isLeafOn ? cat.color : "currentColor"}
+                              strokeOpacity={isLeafOn ? 0.85 : 0.38}
+                              strokeWidth={isLeafOn ? 1.8 : 1.1}
+                              className="transition-all duration-300 text-muted-foreground"
+                            />
+                          )
+                        })}
+                      </g>
                     )
                   })}
                 </g>
@@ -351,6 +451,43 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                       />
                     )
                   })}
+                  {/* Sub-branch nodes & their leaves */}
+                  {cat.subBranches.map((sub) => {
+                    const isSubOn = hoveredSkill
+                      ? hoveredSkill.category === cat.name &&
+                        sub.leaves.some((l) => l.label === hoveredSkill.skill)
+                      : isOn
+                    return (
+                      <g key={`sub-nodes-${cat.name}-${sub.name}`}>
+                        <circle
+                          r={5.5}
+                          cx={sub.sx}
+                          cy={sub.sy}
+                          fill={isSubOn ? cat.color : "hsl(var(--muted-foreground))"}
+                          fillOpacity={isSubOn ? 1 : 0.7}
+                          className="transition-all duration-300"
+                        />
+                        {sub.leaves.map((leaf) => {
+                          const isLeafOn = hoveredSkill
+                            ? hoveredSkill.category === cat.name && hoveredSkill.skill === leaf.label
+                            : isOn
+                          return (
+                            <circle
+                              key={`sub-node-${cat.name}-${sub.name}-${leaf.label}`}
+                              r={4.5}
+                              cx={leaf.x}
+                              cy={leaf.y}
+                              onMouseEnter={() => setHoveredSkill({ category: cat.name, skill: leaf.label })}
+                              onMouseLeave={() => setHoveredSkill(null)}
+                              fill={isLeafOn ? cat.color : "hsl(var(--muted-foreground))"}
+                              fillOpacity={isLeafOn ? 0.95 : 0.65}
+                              className="cursor-pointer transition-all duration-300"
+                            />
+                          )
+                        })}
+                      </g>
+                    )
+                  })}
                 </g>
               )
             })}
@@ -396,6 +533,48 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                       >
                         {leaf.label}
                       </text>
+                    )
+                  })}
+                  {cat.subBranches.map((sub) => {
+                    const isSubOn = hoveredSkill
+                      ? hoveredSkill.category === cat.name &&
+                        sub.leaves.some((l) => l.label === hoveredSkill.skill)
+                      : isOn
+                    return (
+                      <g key={`sub-labels-${cat.name}-${sub.name}`}>
+                        <text
+                          dy=".33em"
+                          transform={`translate(${sub.sx.toFixed(2)},${sub.sy.toFixed(2)}) rotate(${sub.rotateDeg.toFixed(2)})`}
+                          x={sub.isLeft ? -9 : 9}
+                          textAnchor={sub.isLeft ? "end" : "start"}
+                          className={`text-[10.5px] font-semibold uppercase tracking-wider transition-opacity duration-300 ${
+                            isSubOn ? "fill-foreground opacity-100" : "fill-foreground opacity-70"
+                          }`}
+                        >
+                          {sub.name}
+                        </text>
+                        {sub.leaves.map((leaf) => {
+                          const isLeafOn = hoveredSkill
+                            ? hoveredSkill.category === cat.name && hoveredSkill.skill === leaf.label
+                            : isOn
+                          return (
+                            <text
+                              key={`sub-label-${cat.name}-${sub.name}-${leaf.label}`}
+                              dy=".33em"
+                              transform={`translate(${leaf.x.toFixed(2)},${leaf.y.toFixed(2)}) rotate(${leaf.rotateDeg.toFixed(2)})`}
+                              x={leaf.isLeft ? -8 : 8}
+                              textAnchor={leaf.isLeft ? "end" : "start"}
+                              onMouseEnter={() => setHoveredSkill({ category: cat.name, skill: leaf.label })}
+                              onMouseLeave={() => setHoveredSkill(null)}
+                              className={`text-[11px] font-medium transition-opacity duration-300 ${
+                                isLeafOn ? "fill-foreground opacity-100" : "fill-foreground opacity-65"
+                              }`}
+                            >
+                              {leaf.label}
+                            </text>
+                          )
+                        })}
+                      </g>
                     )
                   })}
                 </g>
