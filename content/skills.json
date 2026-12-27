@@ -3,5 +3,11 @@
   "Frontend": ["React.js", "Zustand", "Next.js", "Tailwind CSS", "UI Frameworks"],
   "Backend": ["Node.js", "Express.js", "Nest.js", "Django", "Flask", "REST APIs"],
   "Databases": ["MongoDB", "PostgreSQL"],
-  "Tools & Platforms": ["Git", "GitHub", "Postman", "Vercel", "Render", "Socket.IO"]
+  "Tools & Platforms": ["Git", "GitHub", "Postman", "Vercel", "Render", "Socket.IO"],
+  "ML": {
+    "LLMs": ["RAG", "MCP", "Embeddings"],
+    "Vision": ["YOLOv11", "OpenCV"],
+    "Training": ["PyTorch", "Ultralytics"],
+    "GenAI": ["LangChain", "LLaMA 3", "Groq", "Gemini"]
+  }
 }
