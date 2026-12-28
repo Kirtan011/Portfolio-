@@ -292,7 +292,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
             {graphData.map((cat) => {
               const isOn = effectiveCategory === null || effectiveCategory === cat.name
               const strokeOpacity = isOn ? 0.9 : 0.45
-              const strokeWidth = isOn ? 2 : 1.25
+              const strokeWidth = isOn ? 1.2 : 0.8
 
               return (
                 <g key={`links-${cat.name}`}>
@@ -319,7 +319,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                         y2={leaf.y}
                         stroke={isLeafOn ? cat.color : "currentColor"}
                         strokeOpacity={isLeafOn ? 0.85 : 0.38}
-                        strokeWidth={isLeafOn ? 1.8 : 1.1}
+                        strokeWidth={isLeafOn ? 1.0 : 0.7}
                         className="transition-all duration-300 text-muted-foreground"
                       />
                     )
@@ -338,7 +338,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                           y2={sub.sy}
                           stroke={isSubOn ? cat.color : "currentColor"}
                           strokeOpacity={isSubOn ? 0.85 : 0.38}
-                          strokeWidth={isSubOn ? 1.8 : 1.1}
+                          strokeWidth={isSubOn ? 1.0 : 0.7}
                           className="transition-all duration-300 text-muted-foreground"
                         />
                         {sub.leaves.map((leaf) => {
@@ -354,7 +354,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                               y2={leaf.y}
                               stroke={isLeafOn ? cat.color : "currentColor"}
                               strokeOpacity={isLeafOn ? 0.85 : 0.38}
-                              strokeWidth={isLeafOn ? 1.8 : 1.1}
+                              strokeWidth={isLeafOn ? 1.0 : 0.7}
                               className="transition-all duration-300 text-muted-foreground"
                             />
                           )
@@ -412,7 +412,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                 <g key={`nodes-${cat.name}`}>
                   {/* Category node */}
                   <circle
-                    r={8.5}
+                    r={6}
                     cx={cat.cx}
                     cy={cat.cy}
                     tabIndex={0}
@@ -440,7 +440,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                     return (
                       <circle
                         key={`node-${cat.name}-${leaf.label}`}
-                        r={5}
+                        r={3.2}
                         cx={leaf.x}
                         cy={leaf.y}
                         onMouseEnter={() => setHoveredSkill({ category: cat.name, skill: leaf.label })}
@@ -460,7 +460,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                     return (
                       <g key={`sub-nodes-${cat.name}-${sub.name}`}>
                         <circle
-                          r={5.5}
+                          r={4}
                           cx={sub.sx}
                           cy={sub.sy}
                           fill={isSubOn ? cat.color : "hsl(var(--muted-foreground))"}
@@ -474,7 +474,7 @@ export function SkillGraph({ skills, rootLabel = "Skills" }: SkillGraphProps) {
                           return (
                             <circle
                               key={`sub-node-${cat.name}-${sub.name}-${leaf.label}`}
-                              r={4.5}
+                              r={3.2}
                               cx={leaf.x}
                               cy={leaf.y}
                               onMouseEnter={() => setHoveredSkill({ category: cat.name, skill: leaf.label })}
